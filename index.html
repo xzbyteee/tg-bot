@@ -2,246 +2,155 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>для тебя</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>for you</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
-  canvas { display:block; width:100vw; height:100vh; }
-  #ui { position:fixed; inset:0; z-index:5; pointer-events:none;
-        font-family:"Consolas","Courier New",monospace; color:#5b6b7a; }
-  #log { position:absolute; top:14px; left:14px; font-size:11px; line-height:1.6;
-         color:#39ff88; text-shadow:0 0 6px rgba(57,255,136,.45); white-space:pre; }
-  #log .dim { color:#5b6b7a; }
-  #btn { position:absolute; left:50%; bottom:44px; transform:translateX(-50%);
-         pointer-events:auto; padding:14px 34px; font-family:inherit; font-size:14px;
-         font-weight:bold; letter-spacing:2px; color:#fff; background:linear-gradient(180deg,#ff3b6b,#c41446);
-         border:none; border-radius:10px; box-shadow:0 0 26px rgba(255,59,107,.55), inset 0 1px 0 rgba(255,255,255,.25);
-         cursor:pointer; transition:opacity .5s, transform .15s; }
-  #btn:active { transform:translateX(-50%) scale(.94); }
-  #btn.hide { opacity:0; pointer-events:none; }
-  #hint { position:absolute; left:50%; bottom:20px; transform:translateX(-50%);
-          font-size:10px; letter-spacing:1px; color:#5b6b7a; transition:opacity .5s; white-space:nowrap; }
-  #hint.hide { opacity:0; }
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#c{position:fixed;inset:0}
+#log{position:fixed;top:10px;left:10px;color:#3aff6e;font:11px/1.6 monospace;white-space:pre;text-shadow:0 0 8px rgba(58,255,110,.6);pointer-events:none;z-index:3}
+#wrap{position:fixed;left:0;right:0;bottom:7%;display:flex;flex-direction:column;align-items:center;gap:9px;z-index:5;transition:opacity .4s}
+#wrap.off{opacity:0;pointer-events:none}
+#btn{background:linear-gradient(180deg,#ff5b97,#d81458);border:0;color:#fff;font:700 17px/1.35 system-ui,sans-serif;letter-spacing:.14em;padding:15px 44px;border-radius:14px;box-shadow:0 0 26px rgba(255,45,120,.55),0 0 70px rgba(255,45,120,.25);cursor:pointer}
+#hint{color:rgba(255,255,255,.3);font:10px monospace;letter-spacing:.18em}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="ui">
-  <div id="log"><span class="dim">[system]</span> heart.PROTOCOL_v3.0
-<span class="dim">[status]</span> WAITING</div>
-  <button id="btn">СЕКРЕТНОЕ СООБЩЕНИЕ</button>
-  <div id="hint">(или просто нажми в любом месте)</div>
-</div>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<div id="log">READY_</div>
+<div id="wrap"><button id="btn">СЕКРЕТНОЕ<br>СООБЩЕНИЕ</button><div id="hint">( или коснись экрана )</div></div>
 <script>
-"use strict";
-const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { try { tg.ready(); tg.expand(); } catch(e) {} }
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const logEl=document.getElementById('log'),wrap=document.getElementById('wrap'),btn=document.getElementById('btn');
+let W,H;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+try{Telegram.WebApp.expand();}catch(e){}
 
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-let W = 0, H = 0, DPR = 1;
+const PHRASES=['для тебя','тебя','люблю','е6я','дл','для т','te6я','*дл','люб','тебя','для тебя','*те6я'];
+const LAYERS=[[3,.30],[4,.42],[5,.55],[5,.67],[6,.78]];
+const TINTS=['#4c0a1d','#8f1039','#d81757','#ff3d85','#ff92c1','#ffecf4'];
 
-/* ---- палитра: от тёмно-красных (задняя часть) к ярким и светлым (передняя) ---- */
-const PAL = ['#5c0a1e','#7a0c28','#9a1140','#c01a4e','#e32257','#ff3563','#ff6d8e','#ffa8bf','#ffd4e0'];
-const PHR = ['для тебя','тебя','люблю','*','я','тебя*','длятебя'];
-const PHR_W = [7,7,3,4,1,2,2];
+const sprites={};
+function getSprite(phrase,ti){
+  const key=ti+'|'+phrase;
+  if(sprites[key])return sprites[key];
+  const F=22,cvS=document.createElement('canvas'),m=cvS.getContext('2d');
+  m.font=F+'px monospace';
+  const w=Math.ceil(m.measureText(phrase).width)+16,h=Math.ceil(F*1.7);
+  cvS.width=w;cvS.height=h;
+  const c=cvS.getContext('2d');
+  c.font=F+'px monospace';c.textBaseline='middle';c.textAlign='center';
+  c.shadowColor='rgba(255,45,120,.85)';c.shadowBlur=9;
+  c.fillStyle=TINTS[ti];c.fillText(phrase,w/2,h/2);
+  c.shadowBlur=0;c.globalAlpha=.32;c.fillStyle='#fff';c.fillText(phrase,w/2,h/2);
+  const s={cv:cvS,w:w,h:h};sprites[key]=s;return s;
+}
 
-/* ---- спрайты: каждую фразу с каждой яркостью рисуем один раз заранее ---- */
-const SPRITE_FS = 22, PAD = 9;
-let SPR = [];                 // SPR[ti][b] = {img,w,h}
-function fontStr(s, bold) { return (bold?'bold ':'') + s + 'px "Consolas","Courier New",monospace'; }
-function buildSprites() {
-  ctx.font = fontStr(SPRITE_FS, false);
-  for (let ti = 0; ti < PHR.length; ti++) {
-    const row = [];
-    const m = ctx.measureText(PHR[ti]);
-    for (let b = 0; b < PAL.length; b++) {
-      const cc = document.createElement('canvas');
-      cc.width = Math.ceil(m.width) + PAD*2;
-      cc.height = Math.ceil(SPRITE_FS*1.2) + PAD*2;
-      const g = cc.getContext('2d');
-      g.font = fontStr(SPRITE_FS, false);
-      g.textBaseline = 'middle';
-      g.shadowColor = PAL[b]; g.shadowBlur = 7;
-      g.fillStyle = PAL[b];
-      g.fillText(PHR[ti], PAD, cc.height/2);
-      row.push({ img:cc, w:cc.width, h:cc.height });
+function ease(t){return t*t*(3-2*t);}
+function petalPoint(L,phi,u,v,bloom,o){
+  const k=LAYERS[L][0],length=LAYERS[L][1],e=ease(bloom);
+  const tilt=0.06+(0.30+L*0.21-0.06)*e;
+  const curl=(0.30+0.10*L)*e;
+  const a=tilt+curl*u*u;
+  const R0=0.04+0.075*L,s=u*length;
+  const R=R0+s*Math.sin(a),y=-s*Math.cos(a);
+  const w=length*Math.pow(Math.max(Math.sin(Math.PI*u),0),0.75)*0.9;
+  const cp=Math.cos(phi),sp=Math.sin(phi);
+  o.x=R*cp-v*w*sp;o.y=y;o.z=R*sp+v*w*cp;
+}
+
+let parts=[];
+function buildParticles(){
+  parts=[];
+  for(let L=0;L<LAYERS.length;L++){
+    const k=LAYERS[L][0];
+    for(let i=0;i<k;i++){
+      const phi=2*Math.PI*i/k+L*0.07,nu=11,nv=5;
+      for(let a=0;a<nu;a++)for(let b=0;b<nv;b++){
+        parts.push({L:L,phi:phi,u:(a+.5)/nu,v:((b+.5)/nv)*2-1,
+          ph:PHRASES[(Math.random()*PHRASES.length)|0],
+          phs:Math.random()*6.283,
+          delay:L*0.13+Math.random()*0.3,
+          jx:(Math.random()-.5)*.05,jy:(Math.random()-.5)*.05,jz:(Math.random()-.5)*.05,
+          sx:(Math.random()-.5)*2.4,sy:(Math.random()-.5)*2.4,sz:(Math.random()-.5)*2.4,
+          fvx:0,fvy:0,fx:0,fy:0,fd:Math.random()*.4,fm:1});
+      }
     }
-    SPR.push(row);
   }
 }
 
-/* ---- 3D-сердце: поверхность формулы Тобина, выборка лучами из центра ---- */
-function heartF(x,y,z) {
-  const q = x*x + 2.25*y*y + z*z - 1;
-  return q*q*q - x*x*z*z*z - (9/80)*2.25*y*y*z*z*z;
+let state='idle',st=0,T=0,bloom=0,spin=Math.random()*6.28,decayAt=0;
+
+function startShow(){
+  wrap.classList.add('off');
+  buildParticles();
+  st=0;bloom=0;spin=Math.random()*6.28;
+  decayAt=7+Math.random()*4;
+  state='building';
 }
-function sampleHeart(n) {
-  const pts = [];
-  let guard = 0;
-  while (pts.length < n && guard < n*400) {
-    guard++;
-    let dx = Math.random()*2-1, dy = Math.random()*2-1, dz = Math.random()*2-1;
-    const len = Math.hypot(dx,dy,dz);
-    if (len < 1e-4 || len > 1) continue;
-    dx/=len; dy/=len; dz/=len;
-    let lo = 0.05, hi = 2.2;
-    if (heartF(dx*hi, dy*hi, dz*hi) < 0) continue;
-    for (let i = 0; i < 26; i++) {
-      const mid = (lo+hi)/2;
-      if (heartF(dx*mid, dy*mid, dz*mid) < 0) lo = mid; else hi = mid;
+btn.addEventListener('click',startShow);
+cv.addEventListener('pointerdown',function(){if(state==='idle'||state==='done')startShow();});
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05);last=now;
+  T+=dt;st+=dt;spin+=dt*0.35;
+  if(state==='building'){
+    bloom=Math.min(st/1.4,1);
+    logEl.textContent='BUILDING BLOOM '+Math.round(bloom*100)+'%_';
+    if(st>=1.4){state='stable';st=0;}
+  }else if(state==='stable'){
+    logEl.textContent='STABLE ❤ '+(decayAt-st>0?Math.ceil(decayAt-st):0)+'s_';
+    if(st>=decayAt){state='decay';st=0;
+      for(const p of parts){p.fvx=(Math.random()-.5)*100;p.fvy=-(Math.random()*40);}
     }
-    pts.push([dx*hi, dz*hi, dy*hi]);   // [x, высота, глубина]
+  }else if(state==='decay'){
+    logEl.textContent='DECAYING_';
+    if(st>3.4){state='done';wrap.classList.remove('off');logEl.textContent='LOST_';}
   }
-  return pts;
-}
-
-/* ---- частицы ---- */
-let P = [], state = 'idle', t0 = 0, disperseAt = 0, yaw = 0;
-const ASSEMBLE = 1500, DISPERSE = 2700, F = 3.2;
-
-function pickText() {
-  let total = 0; for (const w of PHR_W) total += w;
-  let r = Math.random()*total;
-  for (let i = 0; i < PHR.length; i++) { r -= PHR_W[i]; if (r <= 0) return i; }
-  return 0;
-}
-function makeParticles() {
-  const n = Math.max(900, Math.min(1700, Math.round(W*H/430)));
-  const raw = sampleHeart(n);
-  P = raw.map((p) => {
-    const ti = pickText();
-    return {
-      hx: p[0], hz: p[1], hd: p[2],
-      ti: ti,
-      x: (Math.random()-0.5)*W*1.6, y: H*(Math.random()*1.4 - 0.2),
-      b: 2,
-      s: 0.72 + Math.random()*0.66 + (Math.random() < 0.05 ? 0.9 : 0),
-      d0: Math.random()*450,           // задержка вылета к сердцу
-      ex: 0, ey: 0, evx: 0, evy: 0,    // фаза разлёта
-      ph: Math.random()*Math.PI*2
-    };
-  });
-}
-
-function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1);
-  W = window.innerWidth; H = window.innerHeight;
-  cv.width = W*DPR; cv.height = H*DPR;
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-}
-window.addEventListener('resize', resize);
-function layoutScale() { return Math.min(W/2.9, (H*0.52)/1.35); }
-
-/* ---- старт ---- */
-const btn = document.getElementById('btn'), hint = document.getElementById('hint'),
-      log = document.getElementById('log');
-function setStatus(txt) {
-  log.innerHTML = '<span class="dim">[system]</span> heart.PROTOCOL_v3.0\n<span class="dim">[status]</span> ' + txt;
-}
-function start() {
-  makeParticles();
-  state = 'fly'; t0 = performance.now();
-  const holdMs = 7000 + Math.random()*4000;   // 7–11 секунд вращения
-  disperseAt = t0 + ASSEMBLE + 600 + holdMs;
-  btn.classList.add('hide'); hint.classList.add('hide');
-  setStatus('BUILDING<span class="dim">...</span>');
-}
-btn.addEventListener('click', start);
-document.body.addEventListener('click', (e) => {
-  if (state === 'idle' || state === 'done') start();
-});
-
-/* ---- главный цикл ---- */
-let last = performance.now();
-function frame(now) {
+  ctx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=1;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation='lighter';
+  draw();
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last)/1000); last = now;
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  ctx.fillRect(0,0,W,H);
-  ctx.globalCompositeOperation = 'lighter';
-
-  const el = now - t0;
-  if (state === 'fly' && el > ASSEMBLE + 600) { state = 'hold'; setStatus('STABLE ❤'); }
-  if (state === 'hold' && now >= disperseAt) {
-    state = 'disperse'; t0 = now; setStatus('DECAY<span class="dim">...</span>');
-    for (const p of P) {
-      p.evx = (Math.random()-0.5)*70;
-      p.evy = -30 - Math.random()*80;
-    }
-  }
-  if (state === 'disperse' && el > DISPERSE) {
-    state = 'done'; setStatus('LOST');
-    btn.classList.remove('hide'); hint.classList.remove('hide');
-  }
-
-  if (state === 'idle' || state === 'done') { drawIdle(); return; }
-
-  yaw += dt*0.55;
-  const S0 = layoutScale();
-  const cx = W/2, cy = H*0.44;
-  const tSec = now/1000;
-  const breathe = state === 'hold' ? 1 + 0.02*Math.sin(tSec*2.2) : 1;
-  const tilt = 0.16, cT = Math.cos(tilt), sT = Math.sin(tilt);
-  const cA = Math.cos(yaw), sA = Math.sin(yaw);
-
-  for (let i = 0; i < P.length; i++) {
-    const p = P[i];
-
-    /* целевая точка на экране для текущего угла */
-    const X = p.hx*cA + p.hd*sA;
-    const D = -p.hx*sA + p.hd*cA;
-    const sy = p.hz*cT - D*sT;
-    const d2 = D*cT + p.hz*sT;
-    const per = F/(F - d2);
-    const tx = cx + X*S0*per*breathe;
-    const ty = cy - (sy - 0.14)*S0*per*breathe;
-    const bucket = Math.max(0, Math.min(PAL.length-1, Math.round((d2 + 0.78)/1.56*(PAL.length-1))));
-
-    let x, y, alpha, scale;
-    if (state === 'fly') {
-      const t = Math.max(0, Math.min(1, (el - p.d0)/ASSEMBLE));
-      const e = 1 - Math.pow(1-t, 3);
-      x = p.x + (tx - p.x)*e;
-      y = p.y + (ty - p.y)*e;
-      alpha = 0.15 + 0.85*e;
-      scale = 0.6 + 0.4*e;
-      p.b = bucket;
-    } else if (state === 'hold') {
-      x = tx + 2.5*Math.sin(tSec*1.7 + p.ph);
-      y = ty + 2.5*Math.cos(tSec*1.3 + p.ph);
-      alpha = 0.85 + 0.15*Math.sin(tSec*3 + p.ph);
-      scale = 1;
-      p.b = bucket;
-    } else {
-      const t = Math.min(1, el/DISPERSE);
-      p.evy += 620*dt;
-      p.ex += p.evx*dt; p.ey += p.evy*dt;
-      x = p.x + p.ex; y = p.y + p.ey;
-      const fade = Math.max(0, 1 - Math.max(0, t - 0.15)/0.85);
-      alpha = fade*0.9;
-      scale = 1;
-      if (fade <= 0) continue;
-    }
-    p.x = x; p.y = y;
-
-    const spr = SPR[p.ti][p.b];
-    const w = spr.w * p.s * per * scale * 0.5;
-    const h = spr.h * p.s * per * scale * 0.5;
-    ctx.globalAlpha = alpha < 0 ? 0 : alpha > 1 ? 1 : alpha;
-    ctx.drawImage(spr.img, x - w/2, y - h/2, w, h);
-  }
-  ctx.globalAlpha = 1;
 }
-function drawIdle() {
-  const g = ctx.createRadialGradient(W/2, H*0.44, 0, W/2, H*0.44, Math.min(W,H)*0.5);
-  g.addColorStop(0, 'rgba(120,10,40,0.10)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+function draw(){
+  const pulse=(state==='stable')?(1+0.02*Math.sin(T*2.2)):1;
+  const S=Math.min(W,H)*0.55*pulse,cx=W/2,cy=H*0.40;
+  const f=1.35,pi=0.78,cpi=Math.cos(pi),spi=Math.sin(pi);
+  const cs=Math.cos(spin),ss=Math.sin(spin);
+  const o={};
+  for(const p of parts){
+    let blend=1;
+    if(state==='building'){
+      if(st<p.delay)continue;
+      blend=1-Math.pow(1-Math.min(1,(st-p.delay)/0.9),3);
+    }
+    petalPoint(p.L,p.phi,p.u,p.v,bloom,o);
+    let x=o.x+p.jx,y=o.y+p.jy,z=o.z+p.jz;
+    if(state==='building'){const m=1-blend;x+=p.sx*m;y+=p.sy*m;z+=p.sz*m;}
+    const X=x*cs+z*ss,Z=z*cs-x*ss;
+    const Y=y*cpi-Z*spi, Z2=y*spi+Z*cpi;
+    const kk=f/(f+Z2*0.9);
+    let sx=cx+X*S*kk,sy=cy+Y*S*kk;
+    let alpha=(0.35+0.65*Math.max(0,Math.min(1,(Z2*0.9+1)/2)))*(0.55+0.45*Math.sin(T*3.1+p.phs));
+    if(state==='decay'){
+      const tl=st-p.fd;
+      if(tl>0){p.fvy+=540*dt;p.fx+=p.fvx*dt;p.fy+=p.fvy*dt;alpha*=Math.exp(-1.7*tl);}
+      sx+=p.fx;sy+=p.fy;
+    }
+    alpha*=blend;
+    if(alpha<0.03)continue;
+    const zn=Math.max(0,Math.min(1,(Z2*0.9+1)/2));
+    const s=getSprite(p.ph,Math.min(5,(zn*5.99)|0));
+    const wd=(2+p.ph.length*1.2)*(0.8+0.5*zn)*(S/214);
+    const sc=wd/s.w;
+    ctx.globalAlpha=Math.min(1,alpha);
+    ctx.drawImage(s.cv,sx-s.w*sc/2,sy-s.h*sc/2,s.w*sc,s.h*sc);
+  }
 }
-buildSprites();
-resize();
 requestAnimationFrame(frame);
 </script>
 </body>
