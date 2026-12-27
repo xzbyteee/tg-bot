@@ -2,116 +2,132 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>heart.PROTOCOL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>love.exe</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  html, body { width:100%; height:100%; overflow:hidden; background:radial-gradient(circle at 50% 30%, #16121f 0%, #0a0a12 60%, #050508 100%); font-family:'Consolas','Courier New',monospace; -webkit-user-select:none; user-select:none; }
-  #stars { position:fixed; inset:0; pointer-events:none; }
-  .star { position:absolute; width:2px; height:2px; border-radius:50%; background:#fff; opacity:.4; animation:tw 3s infinite; }
-  @keyframes tw { 0%,100%{opacity:.15} 50%{opacity:.7} }
-  #log { position:fixed; top:14px; left:14px; font-size:11px; color:#39ff88; text-shadow:0 0 6px rgba(57,255,136,.5); line-height:1.6; z-index:5; pointer-events:none; }
-  #log .dim { color:#5b6b7a; }
-  #layer { position:fixed; inset:0; z-index:2; pointer-events:none; }
-  .msg { position:absolute; transform:translate(-50%,-50%) scale(.3); opacity:0; white-space:nowrap; font-size:12px; letter-spacing:.5px; color:#ff8fa3; text-shadow:0 0 8px rgba(255,77,109,.9), 0 0 18px rgba(255,77,109,.4); transition:transform .35s cubic-bezier(.2,1.6,.4,1), opacity .35s; }
-  .msg.on { transform:translate(-50%,-50%) scale(1); opacity:1; }
-  .msg.dim { color:#c9647d; opacity:.55; font-size:10px; }
-  #btn { position:fixed; left:50%; bottom:52px; transform:translateX(-50%); z-index:10; padding:14px 34px; font-family:inherit; font-size:14px; font-weight:bold; letter-spacing:2px; color:#fff; background:linear-gradient(180deg,#ff3b52,#c41427); border:none; border-radius:8px; box-shadow:0 0 22px rgba(255,59,82,.55), inset 0 1px 0 rgba(255,255,255,.25); cursor:pointer; transition:transform .08s, box-shadow .3s; }
-  #btn:active { transform:translateX(-50%) scale(.94); box-shadow:0 0 34px rgba(255,59,82,.85); }
-  #hint { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); font-size:10px; color:#5b6b7a; letter-spacing:1px; z-index:10; }
-  #counter { position:fixed; top:14px; right:14px; font-size:11px; color:#ff8fa3; text-shadow:0 0 8px rgba(255,77,109,.6); z-index:5; pointer-events:none; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#07070d;
+    font-family:'Segoe UI',Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+  #bg{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 25%,#1b0f1a 0%,#0d0a14 55%,#050508 100%)}
+  .star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:tw 4s infinite}
+  @keyframes tw{0%,100%{opacity:.1}50%{opacity:.8}}
+  #log{position:fixed;top:12px;left:12px;font:11px/1.7 'Consolas','Courier New',monospace;
+    color:#39ff88;text-shadow:0 0 6px rgba(57,255,136,.5);z-index:6;pointer-events:none}
+  .dim{color:#4a5a68}
+  #heart-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+  #heart-svg{width:min(78vw,340px);height:auto}
+  #phrase{font-size:15px;font-weight:600;fill:#ff9db1;text-anchor:middle;
+    text-shadow:0 0 10px rgba(255,77,109,.9)}
+  .dot{fill:#ff4d6d;filter:drop-shadow(0 0 4px rgba(255,77,109,.9))}
+  .dot.dim{fill:#a63d54;filter:drop-shadow(0 0 2px rgba(255,77,109,.4))}
+  #pop{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:8;
+    font-size:20px;font-weight:700;color:#fff;text-shadow:0 0 14px rgba(255,77,109,.95);
+    opacity:0;pointer-events:none;transition:opacity .25s}
+  #pop.show{opacity:1;animation:rise 1.1s forwards}
+  @keyframes rise{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}
+    25%{transform:translate(-50%,-70%) scale(1.05);opacity:1}
+    100%{transform:translate(-50%,-130%) scale(.9);opacity:0}}
+  #btn{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:10;
+    padding:15px 36px;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:2px;
+    color:#fff;background:linear-gradient(180deg,#ff3b52,#b01023);border:none;border-radius:10px;
+    box-shadow:0 0 24px rgba(255,59,82,.55),inset 0 1px 0 rgba(255,255,255,.25);cursor:pointer}
+  #btn:active{transform:translateX(-50%) scale(.93);box-shadow:0 0 38px rgba(255,59,82,.9)}
+  #hint{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);
+    font-size:10px;letter-spacing:1px;color:#4a5a68;z-index:10}
+  #cnt{position:fixed;top:12px;right:12px;z-index:6;pointer-events:none;
+    font:11px 'Consolas',monospace;color:#ff9db1;text-shadow:0 0 8px rgba(255,77,109,.6)}
 </style>
 </head>
 <body>
-<div id="stars"></div>
-<div id="layer"></div>
-<div id="log"><span class="dim">[system]</span> Initializing heart.PROTOCOL...<br><span class="dim">[status]</span> READY</div>
-<div id="counter"></div>
+<div id="bg"></div>
+<div id="heart-wrap">
+  <svg id="heart-svg" viewBox="-170 -160 340 320">
+    <path id="hp" fill="none" stroke="rgba(255,77,109,0)" stroke-width="0" d=""/>
+    <g id="dots"></g>
+    <text id="phrase" x="0" y="8"></text>
+  </svg>
+</div>
+<div id="pop"></div>
+<div id="log"><span class="dim">[system]</span> booting love.exe ...<br><span class="dim">[status]</span> READY</div>
+<div id="cnt">[0/22]</div>
 <button id="btn">СЕКРЕТНОЕ СООБЩЕНИЕ</button>
-<div id="hint">(или просто нажми в любом месте)</div>
+<div id="hint">(или тапни в любом месте экрана)</div>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-var tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg){ tg.ready(); tg.expand(); }
 
-var PHRASES = [
-  "Ti amo", "Скучаю по тебе", "Ты мой самый редкий дроп",
-  "Думаю о тебе", "Ты мой идеальный пинг", "С тобой не хочется в соло",
-  "Люблю тебя", "Ты моя пати", "Ты мой respawn point",
-  "Мне повезло встретить тебя", "Ты мой MVP", "Моё сердце — твой лут"
+/* ==== СВОИ ФРАЗЫ — МЕНЯТЬ ЗДЕСЬ ==== */
+const PHRASES=[
+ "Ti amo","Ты мой самый редкий дроп","Скучаю по тебе",
+ "Ты красивее всех скинов","Моё сердце — твой лут","Думаю о тебе",
+ "Ты мой идеальный пинг","С тобой не хочется в соло","Люблю тебя больше, чем фрагов",
+ "Ты — мой respawn point","Мне повезло встретить тебя","Ты — моё секретное сообщение",
+ "Ты моя постоянная пати","С тобой даже rank не важен","Ты луч света в моём коде",
+ "Ты worth every second","Heart unlocked: only for you","Ты — мой MVP",
+ "Ты — мой лучший тайминг","Без тебя пинг бесконечный","Ты мой золотой лут",
+ "Я тебя люблю"
 ];
 
-var stars = document.getElementById('stars');
-for (var i = 0; i < 60; i++) {
-  var s = document.createElement('div');
-  s.className = 'star';
-  s.style.left = Math.random()*100 + '%';
-  s.style.top = Math.random()*100 + '%';
-  s.style.animationDelay = Math.random()*3 + 's';
-  stars.appendChild(s);
+/* фон: звёзды */
+const bg=document.getElementById('bg');
+for(let i=0;i<70;i++){
+  const s=document.createElement('div');s.className='star';
+  s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';
+  s.style.animationDelay=(Math.random()*4)+'s';s.style.opacity=.2+Math.random()*.5;
+  bg.appendChild(s);
 }
 
-var N = 26;
-var pts = [];
-function heartXY(t) {
-  var x = 16*Math.pow(Math.sin(t),3);
-  var y = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
-  return [x, -y];
+/* контур сердца как путь из точек */
+const N=22, dots=document.getElementById('dots'), hp=document.getElementById('hp');
+const pts=[];
+for(let k=0;k<N;k++){
+  const t=2*Math.PI*k/N;
+  const x=16*Math.pow(Math.sin(t),3);
+  const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+  pts.push([x*9,-y*9]);           /* масштаб под viewBox */
 }
-function rebuild() {
-  var W = window.innerWidth, H = window.innerHeight;
-  var sc = Math.min(W/40, (H*0.52)/23);
-  var cx = W/2, cy = H*0.40;
-  pts = [];
-  for (var k = 0; k < N; k++) {
-    var p = heartXY(2*Math.PI*k/N);
-    pts.push([cx + p[0]*sc, cy + p[1]*sc]);
+hp.setAttribute('d','M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z');
+
+/* внутренние точки для заполнения */
+function innerPoint(){
+  for(;;){
+    const t=Math.random()*2*Math.PI, r=Math.sqrt(Math.random())*0.82;
+    const x=16*Math.pow(Math.sin(t),3), y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    const px=x*9*r, py=-y*9*r;
+    if(Math.hypot(px,py)<150) return [px,py];
   }
 }
-rebuild();
-window.addEventListener('resize', rebuild);
 
-var i = 0, round = 0;
-var layer = document.getElementById('layer');
-var counter = document.getElementById('counter');
+let i=0;
+const cnt=document.getElementById('cnt'), pop=document.getElementById('pop'), log=document.getElementById('log');
 
-function addMessage() {
-  if (i % N === 0 && i > 0) round++;
-  var shrink = round === 0 ? 1 : (round === 1 ? 0.78 : 0.55);
-  var jit = function() { return (Math.random()-0.5) * 14; };
-  var px, py;
-  if (round === 0) {
-    px = pts[i % N][0] + jit();
-    py = pts[i % N][1] + jit();
-  } else {
-    var t = Math.random()*2*Math.PI;
-    var r = Math.sqrt(Math.random()) * shrink;
-    var h = heartXY(t);
-    var sc = Math.min(window.innerWidth/40, (window.innerHeight*0.52)/23);
-    px = window.innerWidth/2 + h[0]*sc*r + jit();
-    py = window.innerHeight*0.40 + h[1]*sc*r + jit();
+function addMessage(){
+  let cx,cy;
+  if(i<N){
+    const p=pts[i]; cx=p[0]+(Math.random()-.5)*6; cy=p[1]+(Math.random()-.5)*6;
+  }else{
+    const p=innerPoint(); cx=p[0]; cy=p[1];
   }
-  var el = document.createElement('div');
-  el.className = 'msg' + (round > 0 ? ' dim' : '');
-  el.textContent = PHRASES[i % PHRASES.length];
-  el.style.left = px + 'px';
-  el.style.top = py + 'px';
-  layer.appendChild(el);
-  requestAnimationFrame(function() {
-    requestAnimationFrame(function() { el.classList.add('on'); });
-  });
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',i<N?4:2.5);
+  c.setAttribute('class','dot'+(i>=N?' dim':''));
+  dots.appendChild(c);
+
+  /* всплывающая фраза поверх сердца */
+  pop.textContent=PHRASES[i%PHRASES.length];
+  pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');
+
   i++;
-  var done = Math.min(i, N);
-  counter.textContent = '[heart] ' + done + '/' + N + (i > N ? ' +' + (i - N) : '');
-  if (i === N) {
-    document.getElementById('log').innerHTML += '<br><span class="dim">[status]</span> HEART COMPLETE \u2764';
+  cnt.textContent='['+Math.min(i,N)+'/'+N+(i>N?' +'+(i-N):'')+']';
+  if(i===N){
+    log.innerHTML+='<br><span class="dim">[status]</span> HEART COMPLETE ❤';
+    document.getElementById('phrase').textContent='❤';
   }
 }
 
-document.getElementById('btn').addEventListener('click', addMessage);
-document.body.addEventListener('click', function(e) {
-  if (e.target.id !== 'btn') addMessage();
-});
+document.getElementById('btn').addEventListener('click',addMessage);
+document.body.addEventListener('click',e=>{if(e.target.id!=='btn')addMessage();});
 </script>
 </body>
 </html>
